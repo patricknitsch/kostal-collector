@@ -7,6 +7,7 @@ KEYS = %i[
   protocol
   port
   interval
+  max_retries
   metrics
   output
   influx_schema
@@ -22,6 +23,7 @@ KEYS = %i[
   mqtt_password
   mqtt_topic_prefix
   mqtt_retain
+  mqtt_max_retries
 ].freeze
 
 DEFAULTS = {
@@ -29,6 +31,7 @@ DEFAULTS = {
   protocol: 'http',
   port: 80,
   interval: 10,
+  max_retries: 10,
   output: 'influxdb',
   influx_schema: 'http',
   influx_host: 'influxdb',
@@ -36,6 +39,7 @@ DEFAULTS = {
   mqtt_port: 1883,
   mqtt_topic_prefix: 'kostal',
   mqtt_retain: false,
+  mqtt_max_retries: 10,
 }.freeze
 
 Config = Struct.new(*KEYS, keyword_init: true) do
@@ -62,6 +66,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
       protocol: ENV.fetch('KOSTAL_PROTOCOL', nil),
       port: ENV.fetch('KOSTAL_PORT', nil),
       interval: ENV.fetch('KOSTAL_INTERVAL', nil),
+      max_retries: ENV.fetch('KOSTAL_MAX_RETRIES', nil),
       metrics:,
       output:,
       influx_schema: ENV.fetch('INFLUX_SCHEMA', nil),
@@ -77,6 +82,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
       mqtt_password: ENV.fetch('MQTT_PASSWORD', nil),
       mqtt_topic_prefix: ENV.fetch('MQTT_TOPIC_PREFIX', nil),
       mqtt_retain: ENV.fetch('MQTT_RETAIN', nil),
+      mqtt_max_retries: ENV.fetch('MQTT_MAX_RETRIES', nil),
     }
     new(**env_options, **)
   end
@@ -114,13 +120,16 @@ Config = Struct.new(*KEYS, keyword_init: true) do
   def set_types
     self[:port] = port.to_i
     self[:interval] = interval.to_i
+    self[:max_retries] = max_retries.to_i
     self[:influx_port] = influx_port.to_i
     self[:mqtt_port] = mqtt_port.to_i
+    self[:mqtt_max_retries] = mqtt_max_retries.to_i
     self[:mqtt_retain] = mqtt_retain == true || mqtt_retain.to_s == 'true'
   end
 
   def validate!
     interval.positive? || raise(ArgumentError, "KOSTAL_INTERVAL is invalid: #{interval}")
+    max_retries.negative? && raise(ArgumentError, "KOSTAL_MAX_RETRIES is invalid: #{max_retries}")
     validate_url!(base_url)
     validate_output!
     validate_influx_settings! if influx_output?
@@ -163,6 +172,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
     end
 
     raise(ArgumentError, 'MQTT_PORT must be greater than 0') unless mqtt_port.positive?
+    raise(ArgumentError, "MQTT_MAX_RETRIES is invalid: #{mqtt_max_retries}") if mqtt_max_retries.negative?
   end
 
   def validate_url!(url)

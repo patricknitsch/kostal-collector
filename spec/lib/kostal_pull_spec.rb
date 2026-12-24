@@ -19,5 +19,14 @@ describe KostalPull do
       expect(record.to_hash).to include(measure_time: 1_700_000_000, ac_output_power: 1234.0, status: 2)
       expect(queue.pop).to eq(record)
     end
+
+    it 'records and logs timestamp and response duration' do
+      time = Time.at(1_700_000_000)
+      allow(Time).to receive(:now).and_return(time)
+      allow(Process).to receive(:clock_gettime).and_return(1000.0, 1234.4)
+
+      expect(kostal_pull.next.to_hash).to include(response_duration: 234)
+      expect(logger).to have_received(:info).with(/Record #1 at #{Regexp.escape(time.to_s)} within 234 ms: /)
+    end
   end
 end
