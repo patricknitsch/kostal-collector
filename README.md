@@ -51,6 +51,13 @@ Two output targets are supported:
 For InfluxDB, metrics are sent only if explicitly configured via `KOSTAL_METRICS`.
 For MQTT, all supported metrics are published automatically (see `KOSTAL_CONSUMPTION` to reduce the set).
 
+Every record additionally contains these fields:
+
+| Field | Description |
+|---|---|
+| `measure_time` | Unix timestamp (seconds) of the measurement |
+| `response_duration` | Time taken to fetch the data from the inverter, in milliseconds |
+
 ## Environment variables
 
 ### Kostal inverter
@@ -61,6 +68,7 @@ For MQTT, all supported metrics are published automatically (see `KOSTAL_CONSUMP
 | `KOSTAL_PROTOCOL` | `http` | Protocol (`http` or `https`) |
 | `KOSTAL_PORT` | `80` | Port |
 | `KOSTAL_INTERVAL` | `10` | Polling interval in seconds |
+| `KOSTAL_MAX_RETRIES` | `10` | Consecutive failed retries (one per polling interval) before the collector exits and Docker restarts it. `0` exits on the first error |
 | `KOSTAL_CONSUMPTION` | `true` | Set to `false` to exclude home consumption, self-sufficiency, and battery metrics (for generation-only inverters without storage) |
 
 ### InfluxDB
@@ -86,7 +94,7 @@ For MQTT, all supported metrics are published automatically (see `KOSTAL_CONSUMP
 | `MQTT_TOPIC_PREFIX` | `kostal` | Topic prefix |
 | `MQTT_RETAIN` | `false` | Retain flag (`true`/`false`) |
 
-Published topics are `<MQTT_TOPIC_PREFIX>/measure_time` and `<MQTT_TOPIC_PREFIX>/<field>`.
+Published topics are `<MQTT_TOPIC_PREFIX>/measure_time`, `<MQTT_TOPIC_PREFIX>/response_duration` and `<MQTT_TOPIC_PREFIX>/<field>`.
 
 ### Output target
 

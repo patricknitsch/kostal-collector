@@ -14,7 +14,7 @@ class FluxWriter
 
     config.logger.error "\nInfluxDB ping failed: HTTP #{response.code} #{response.message}"
     false
-  rescue SocketError, Errno::ECONNREFUSED, Errno::ETIMEDOUT, Errno::EHOSTUNREACH => e
+  rescue SocketError, SystemCallError, Timeout::Error, EOFError => e
     config.logger.error "\nInfluxDB unreachable: #{e.message}"
     false
   end

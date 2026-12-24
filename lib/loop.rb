@@ -41,14 +41,32 @@ class Loop
   private
 
   def pull_loop
+    failures = 0
+
     loop do
-      kostal_pull.next
+      begin
+        kostal_pull.next
+        failures = 0
+      rescue StandardError => e
+        failures += 1
+        logger.error "Error getting data from Kostal: #{e.class}: #{e.message}"
+        break if give_up?(failures)
+      end
       break if max_count && kostal_pull.count >= max_count
 
       sleep config.interval
     end
-  rescue StandardError => e
-    logger.error "Error getting data from Kostal: #{e.message}"
+  end
+
+  # Only consecutive failures count; a successful pull resets the counter.
+  def give_up?(failures)
+    if failures > config.max_retries
+      logger.error "Giving up after #{config.max_retries} failed retries."
+      true
+    else
+      logger.info "Retry #{failures}/#{config.max_retries} in #{config.interval}s"
+      false
+    end
   end
 
   def output_ready?(max_wait)

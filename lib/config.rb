@@ -7,6 +7,7 @@ KEYS = %i[
   protocol
   port
   interval
+  max_retries
   metrics
   output
   influx_schema
@@ -29,6 +30,7 @@ DEFAULTS = {
   protocol: 'http',
   port: 80,
   interval: 10,
+  max_retries: 10,
   output: 'influxdb',
   influx_schema: 'http',
   influx_host: 'influxdb',
@@ -62,6 +64,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
       protocol: ENV.fetch('KOSTAL_PROTOCOL', nil),
       port: ENV.fetch('KOSTAL_PORT', nil),
       interval: ENV.fetch('KOSTAL_INTERVAL', nil),
+      max_retries: ENV.fetch('KOSTAL_MAX_RETRIES', nil),
       metrics:,
       output:,
       influx_schema: ENV.fetch('INFLUX_SCHEMA', nil),
@@ -114,6 +117,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
   def set_types
     self[:port] = port.to_i
     self[:interval] = interval.to_i
+    self[:max_retries] = max_retries.to_i
     self[:influx_port] = influx_port.to_i
     self[:mqtt_port] = mqtt_port.to_i
     self[:mqtt_retain] = mqtt_retain == true || mqtt_retain.to_s == 'true'
@@ -121,6 +125,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
 
   def validate!
     interval.positive? || raise(ArgumentError, "KOSTAL_INTERVAL is invalid: #{interval}")
+    max_retries.negative? && raise(ArgumentError, "KOSTAL_MAX_RETRIES is invalid: #{max_retries}")
     validate_url!(base_url)
     validate_output!
     validate_influx_settings! if influx_output?
