@@ -23,6 +23,7 @@ KEYS = %i[
   mqtt_password
   mqtt_topic_prefix
   mqtt_retain
+  mqtt_max_retries
 ].freeze
 
 DEFAULTS = {
@@ -38,6 +39,7 @@ DEFAULTS = {
   mqtt_port: 1883,
   mqtt_topic_prefix: 'kostal',
   mqtt_retain: false,
+  mqtt_max_retries: 10,
 }.freeze
 
 Config = Struct.new(*KEYS, keyword_init: true) do
@@ -80,6 +82,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
       mqtt_password: ENV.fetch('MQTT_PASSWORD', nil),
       mqtt_topic_prefix: ENV.fetch('MQTT_TOPIC_PREFIX', nil),
       mqtt_retain: ENV.fetch('MQTT_RETAIN', nil),
+      mqtt_max_retries: ENV.fetch('MQTT_MAX_RETRIES', nil),
     }
     new(**env_options, **)
   end
@@ -120,6 +123,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
     self[:max_retries] = max_retries.to_i
     self[:influx_port] = influx_port.to_i
     self[:mqtt_port] = mqtt_port.to_i
+    self[:mqtt_max_retries] = mqtt_max_retries.to_i
     self[:mqtt_retain] = mqtt_retain == true || mqtt_retain.to_s == 'true'
   end
 
@@ -168,6 +172,7 @@ Config = Struct.new(*KEYS, keyword_init: true) do
     end
 
     raise(ArgumentError, 'MQTT_PORT must be greater than 0') unless mqtt_port.positive?
+    raise(ArgumentError, "MQTT_MAX_RETRIES is invalid: #{mqtt_max_retries}") if mqtt_max_retries.negative?
   end
 
   def validate_url!(url)

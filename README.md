@@ -93,6 +93,7 @@ Every record additionally contains these fields:
 | `MQTT_PASSWORD` | — | Password (optional) |
 | `MQTT_TOPIC_PREFIX` | `kostal` | Topic prefix |
 | `MQTT_RETAIN` | `false` | Retain flag (`true`/`false`) |
+| `MQTT_MAX_RETRIES` | `10` | Consecutive failed retries (one every 5 seconds) before the collector exits and Docker restarts it. `0` exits on the first error |
 
 Published topics are `<MQTT_TOPIC_PREFIX>/measure_time`, `<MQTT_TOPIC_PREFIX>/response_duration` and `<MQTT_TOPIC_PREFIX>/<field>`.
 

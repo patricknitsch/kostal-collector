@@ -20,6 +20,7 @@ services:
       MQTT_PASSWORD:
       MQTT_TOPIC_PREFIX: kostal
       MQTT_RETAIN: "false"
+      MQTT_MAX_RETRIES: ${MQTT_MAX_RETRIES:-10}
       KOSTAL_METRICS: "33556736:dc_input_power:float,67109120:ac_output_power:float,16780032:status:integer"
 
 networks:

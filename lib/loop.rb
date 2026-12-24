@@ -26,15 +26,15 @@ class Loop
     return unless output_ready?(max_wait)
 
     pull_thread = Thread.new { pull_loop }
-    push_thread = Thread.new { push_loop }
+    push_thread = Thread.new { push_loop(pull_thread) }
 
     pull_thread.join
-    close_queue
+    close_queue(push_thread)
     push_thread.join
   rescue SystemExit, Interrupt
     logger.error 'Exiting...'
     pull_thread&.exit
-    close_queue
+    close_queue(push_thread)
     push_thread&.exit
   end
 
@@ -89,14 +89,17 @@ class Loop
     end
   end
 
-  def push_loop
+  def push_loop(pull_thread)
     push_target.run
+  rescue MqttPush::RetriesExhausted => e
+    logger.error e.message
+    pull_thread.exit
   end
 
-  def close_queue
+  def close_queue(push_thread)
     loop do
       pending = queue.size
-      break if pending.zero?
+      break if pending.zero? || !push_thread&.alive?
 
       logger.info "Waiting for #{pending} records to be pushed to #{output_name}"
       sleep 1

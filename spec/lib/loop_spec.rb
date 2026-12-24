@@ -32,6 +32,17 @@ describe Loop do
       expect(loop_instance.queue.closed?).to be(true)
     end
 
+    it 'stops when the push target gives up, even with records left in the queue' do
+      allow(loop_instance).to receive(:max_count).and_return(nil)
+      allow(kostal_pull).to receive(:next) { loop_instance.queue << record }
+      allow(push_target).to receive(:run).and_raise(MqttPush::RetriesExhausted, 'Giving up')
+
+      Timeout.timeout(5) { loop_instance.start }
+
+      expect(logger).to have_received(:error).with('Giving up')
+      expect(loop_instance.queue.closed?).to be(true)
+    end
+
     context 'when pulling fails' do
       let(:config) { build_config(interval: 1, max_retries: 2, logger:) }
 
